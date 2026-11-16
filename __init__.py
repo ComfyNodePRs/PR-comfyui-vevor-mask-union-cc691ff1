@@ -96,6 +96,16 @@ try:
 except Exception:  # noqa: BLE001
     traceback.print_exc()
 
+try:
+    _outpaint_strategy = _load_sibling(
+        "vevor_mask_union_outpaint_strategy",
+        "outpaint_strategy.py",
+    )
+    _GENERATIVE_CLASS_MAPPINGS.update(_outpaint_strategy.NODE_CLASS_MAPPINGS)
+    _GENERATIVE_DISPLAY_MAPPINGS.update(_outpaint_strategy.NODE_DISPLAY_NAME_MAPPINGS)
+except Exception:  # noqa: BLE001
+    traceback.print_exc()
+
 class VevorMaskBatchUnion:
     """Fold a MASK batch (one frame per region) into a single union mask."""
 
