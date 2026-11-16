@@ -1630,6 +1630,20 @@ class VevorRestoreProtected:
         return (torch.from_numpy(out).unsqueeze(0),)
 
 
+def _as_rgb_hw3(arr: np.ndarray) -> np.ndarray:
+    """Comfy IMAGE may be HxWx3 or HxWx4 (RGBA); composite math needs HxWx3."""
+    if arr.ndim == 2:
+        return np.stack([arr, arr, arr], axis=-1)
+    c = arr.shape[-1]
+    if c == 4:
+        return arr[..., :3].astype(np.float32, copy=False)
+    if c == 1:
+        return np.repeat(arr, 3, axis=-1)
+    if c == 3:
+        return arr
+    raise ValueError(f"outpaint_margin_composite: expected 1/3/4 channels, got {c}")
+
+
 def outpaint_margin_composite(plate_rgb, diffusion_rgb, margin_mask, seam_guard=96, guard_blend=8):
     """Composite diffusion margin fill onto a letterbox plate without seam misalignment.
 
@@ -1637,6 +1651,8 @@ def outpaint_margin_composite(plate_rgb, diffusion_rgb, margin_mask, seam_guard=
     ``seam_guard`` px on all sides so plate pixels (edge_extend) stay fixed in that
     collar; only the outer margin uses ``diffusion``. ``guard_blend`` softly ramps alpha.
     """
+    plate_rgb = _as_rgb_hw3(plate_rgb)
+    diffusion_rgb = _as_rgb_hw3(diffusion_rgb)
     guard_blend = max(0, int(guard_blend))
     seam_guard = max(0, int(seam_guard))
     h, w = margin_mask.shape
@@ -1697,8 +1713,12 @@ class VevorOutpaintMarginComposite:
         for i in range(n):
             p = np.clip(plate[i].cpu().numpy(), 0.0, 1.0).astype(np.float32)
             d = np.clip(diffusion[i].cpu().numpy(), 0.0, 1.0).astype(np.float32)
+            if d.shape[-1] == 4:
+                d = d[..., :3]
+            if p.shape[-1] == 4:
+                p = p[..., :3]
             if d.shape[:2] != p.shape[:2]:
-                d_pil = Image.fromarray((d * 255).astype(np.uint8))
+                d_pil = Image.fromarray((d * 255).astype(np.uint8)).convert("RGB")
                 d_pil = d_pil.resize((p.shape[1], p.shape[0]), Image.LANCZOS)
                 d = np.asarray(d_pil).astype(np.float32) / 255.0
             m = margin_mask[i].cpu().numpy().astype(np.float32)

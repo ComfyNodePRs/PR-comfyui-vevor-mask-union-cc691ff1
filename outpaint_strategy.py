@@ -20,40 +20,10 @@ def _load_letterbox():
 
 SCHEMA_KEY = "vevor/outpaint-plate-strategy/1"
 
-OUTPAINT_VLM_STRATEGY_PROMPT_SKELETON = """You are a listing ad layout analyst. Inspect the reference image and propose how to place it on a target canvas for margin-only AI outpainting (product/text must not move).
-
-Target canvas: {{target_w}}×{{target_h}} pixels.
-
-Respond with ONLY one JSON object (no markdown), schema "{{schema}}":
-{
-  "schema": "{{schema}}",
-  "target_plate": { "width": {{target_w}}, "height": {{target_h}} },
-  "layout": {
-    "valign": "bottom|top|center",
-    "halign": "center|left|right",
-    "fill_mode": "edge_extend|reflect|solid",
-    "fill_color": "#ffffff"
-  },
-  "structure": {
-    "subject_anchor": "where product/footer sits",
-    "footer_flush_bottom": true,
-    "dominant_background": "sky|studio|floor|mixed",
-    "margin_risk": ["short English tags"]
-  },
-  "outpaint_guidance": {
-    "margin_prompt_en": "2-5 sentences: what to extend in each margin band, spatial continuity cues",
-    "avoid": ["short English tags for Qwen negative additions"]
-  },
-  "community_chain": {
-    "prefer": "letterbox_vevor|resize_and_pad",
-    "reason": "one short English sentence"
-  }
-}
-
-Rules:
-- Default valign bottom when footer text or product sits on lower third (typical Amazon listing ad).
-- prefer resize_and_pad ONLY for evenly centered product on empty studio with no footer anchor; else letterbox_vevor.
-- margin_prompt_en must reinforce: extend background only, no new text, align trees/rooflines at x-positions.""".strip()
+# VLM / Qwen prompt skeletons: SSOT in Comfy workflow
+# comfyui/workflows/i18n-text/image-text-multilang-translate-target-res.app.json
+# (#3230 VLM template, #3240 schema, #3250 Qwen base, #3251 Qwen template).
+# Edit widgets on canvas; do not bump vevor-mask-union for copy changes.
 
 
 def _extract_json_object(text: str) -> dict[str, Any]:
